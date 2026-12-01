@@ -291,6 +291,12 @@
     <ClCompile Include="..\formats\mvt\Interpolate.ixx">
       <Filter>Project Modules\formats\mvt</Filter>
     </ClCompile>
+    <ClCompile Include="..\io\Http.ixx">
+      <Filter>Project Modules\io</Filter>
+    </ClCompile>
+    <ClCompile Include="..\io\Reader.ixx">
+      <Filter>Project Modules\io</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />

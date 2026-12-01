@@ -9,19 +9,22 @@ import std;
 
 import formats.mvt.tile;
 import formats.mvt.tilefetcher;
+import io.file;
+import io.gzip;
+import io.http;
 //import formats.mvt.pmtilesfetcher.internal;
 import :internal;
 
-import io.gzip;
 
 using namespace io;
 
 namespace mvt::tilefetcher
 {
 
-	PmTilesFetcher::PmTilesFetcher()
+	PmTilesFetcher::PmTilesFetcher(std::unique_ptr<io::reader::Reader> reader)
+		: mFileReader(std::move(reader))
 	{
-		mPmTiles = { std::make_unique<PmTiles>() };
+		mPmTiles = { std::make_unique<PmTiles>(mFileReader.get()) };
 	}
 	
 	PmTilesFetcher::~PmTilesFetcher() = default;
@@ -33,11 +36,11 @@ namespace mvt::tilefetcher
 
 	bool PmTilesFetcher::Parse(std::string_view filePath)
 	{
-		auto result = io::file::FileReader::Create(filePath);
+		//auto result = io::file::FileReader::Create(filePath);
 
-		if (!result.has_value()) return false;
+		//if (!result.has_value()) return false;
 
-		mFileReader = std::move(result.value());
+		//mFileReader = std::move(result.value());
 
 		//mvt::tilefetcher::PmTiles archive;
 		bool ok = mPmTiles->Parse(*mFileReader);
@@ -81,7 +84,30 @@ namespace mvt::tilefetcher
 		return results;
 	}
 
-	std::expected<PmTilesFetcherPtr, PmTilesFetcher::Error> PmTilesFetcher::Create(std::string_view filePath)
+	std::expected<PmTilesFetcherPtr, PmTilesFetcher::Error> PmTilesFetcher::CreateHttp(std::string_view url)
+	{
+		if (!url.starts_with("http://") && !url.starts_with("https://"))
+		{
+			return std::unexpected(Error::InvalidUri);
+		}
+
+		auto result = io::http::HttpReader::Create(url);
+
+		if (!result.has_value()) return std::unexpected(Error::HttpError);
+
+		std::unique_ptr<PmTilesFetcher> tileFetcher{ new PmTilesFetcher(std::move(result.value())) };
+
+		if (!tileFetcher->Parse(url))
+		{
+			return std::unexpected(Error::CouldNotOpenFile);
+		}
+
+		tileFetcher->mFilePath = std::string(url);
+
+		return tileFetcher;
+	}
+
+	std::expected<PmTilesFetcherPtr, PmTilesFetcher::Error> PmTilesFetcher::CreateFile(std::string_view filePath)
 	{
 		std::error_code ec {};
 		bool exists = std::filesystem::is_regular_file(filePath, ec);
@@ -90,7 +116,12 @@ namespace mvt::tilefetcher
 
 		// XXX Test for valid format.
 
-		std::unique_ptr<PmTilesFetcher> tileFetcher{ new PmTilesFetcher() };
+		auto result = io::file::FileReader::Create(filePath);
+
+		if (!result.has_value()) return std::unexpected(Error::CouldNotOpenFile);
+
+
+		std::unique_ptr<PmTilesFetcher> tileFetcher{ new PmTilesFetcher(std::move(result.value())) };
 
 		if (!tileFetcher->Parse(filePath))
 		{

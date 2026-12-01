@@ -43,6 +43,15 @@ namespace io::resource
 		return std::unexpected(Status::Unknown);
 	}
 
+	enum struct HttpStatus : long
+	{
+		OK = 200,
+		PartialContent = 206
+	};
+
+	constexpr int OK = 200;
+	constexpr int PartialContent = 206;
+
 	struct MemoryStruct
 	{
 		//char* memory{};
@@ -70,6 +79,7 @@ namespace io::resource
 		return blockSize;
 	}
 
+
 	std::expected<std::vector<Data>, Status> LoadFromHttp(const std::vector<std::string>& urls)
 	{
 		std::vector<Data> results;
@@ -82,7 +92,6 @@ namespace io::resource
 		curlHandle = curl_easy_init();
 
 		curl_easy_setopt(curlHandle, CURLOPT_WRITEFUNCTION, CurlCallback);
-
 		curl_easy_setopt(curlHandle, CURLOPT_USERAGENT, "libcurl-agent/1.0");
 
 		for (const auto& url : urls)
@@ -92,7 +101,6 @@ namespace io::resource
 			Data chunk;
 
 			curl_easy_setopt(curlHandle, CURLOPT_URL, std::string(url).c_str());
-
 			curl_easy_setopt(curlHandle, CURLOPT_WRITEDATA, (void*) &chunk);
 
 			CURLcode result = curl_easy_perform(curlHandle);
@@ -102,9 +110,7 @@ namespace io::resource
 				core::logger::Warning("Failed to load from HTTP: {}\n", url);
 
 				//curl_easy_cleanup(curlHandle);
-
 				//curl_global_cleanup();
-
 				//return std::unexpected(Status::HttpError);
 			}
 
@@ -112,30 +118,31 @@ namespace io::resource
 		}
 
 		curl_easy_cleanup(curlHandle);
-
 		curl_global_cleanup();
 
 		return results;
 	}
 
+
 	std::expected<Data, Status> LoadFromHttp(std::string_view url)
 	{
 		core::logger::Info("Loading from HTTP: {}\n", url);
-
-		CURL* curlHandle{};
 
 		Data chunk;
 
 		curl_global_init(CURL_GLOBAL_ALL);
 
-		curlHandle = curl_easy_init();
+		CURL* curlHandle = curl_easy_init();
+
+		if (!curlHandle)
+		{
+			curl_global_cleanup();
+			return std::unexpected(Status::HttpError);
+		}
 
 		curl_easy_setopt(curlHandle, CURLOPT_URL, std::string(url).c_str());
-
 		curl_easy_setopt(curlHandle, CURLOPT_WRITEFUNCTION, CurlCallback);
-
 		curl_easy_setopt(curlHandle, CURLOPT_WRITEDATA, (void*) &chunk);
-
 		curl_easy_setopt(curlHandle, CURLOPT_USERAGENT, "libcurl-agent/1.0");
 
 		CURLcode result = curl_easy_perform(curlHandle);
@@ -143,18 +150,62 @@ namespace io::resource
 		if (result != CURLE_OK)
 		{
 			curl_easy_cleanup(curlHandle);
-
 			curl_global_cleanup();
 
 			return std::unexpected(Status::HttpError);
 		}
 
 		curl_easy_cleanup(curlHandle);
-
 		curl_global_cleanup();
 
 		return chunk;
 	}
+
+
+	std::expected<Data, Status> LoadFromHttp(std::string_view url, std::uint64_t offset, std::size_t length)
+	{
+		core::logger::Info("Loading from HTTP {}, offset: {}, length: {}\n", url, offset, length);
+
+		curl_global_init(CURL_GLOBAL_ALL);
+
+		CURL* curlHandle = curl_easy_init();
+
+		if (!curlHandle)
+		{
+			curl_global_cleanup();
+			return std::unexpected(Status::HttpError);
+		}
+
+		Data chunk;
+		//chunk.resize(length);
+
+		const std::string rangeHeader = std::format("{}-{}", offset, offset + length - 1);
+
+		curl_easy_setopt(curlHandle, CURLOPT_URL, std::string(url).c_str());
+		curl_easy_setopt(curlHandle, CURLOPT_WRITEFUNCTION, CurlCallback);
+		curl_easy_setopt(curlHandle, CURLOPT_WRITEDATA, (void*) &chunk);
+		curl_easy_setopt(curlHandle, CURLOPT_USERAGENT, "libcurl-agent/1.0");
+		curl_easy_setopt(curlHandle, CURLOPT_RANGE, rangeHeader.c_str());
+
+		CURLcode result = curl_easy_perform(curlHandle);
+
+		if (result != CURLE_OK)
+		{
+			curl_easy_cleanup(curlHandle);
+			curl_global_cleanup();
+
+			return std::unexpected(Status::HttpError);
+		}
+
+		long status{};
+		curl_easy_getinfo(curlHandle, CURLINFO_RESPONSE_CODE, &status);
+
+		curl_easy_cleanup(curlHandle);
+		curl_global_cleanup();
+
+		return chunk;
+	}
+
 
 	// Attempt to call the appropriate Load*() function based on prefix.
 	std::expected<Data, Status> LoadFromUri(std::string_view uri)
@@ -175,7 +226,6 @@ namespace io::resource
 
 		return std::unexpected(Status::UnknownScheme);
 	}
-
 
 
 	bool SaveData(const Data& data, const std::string& fileName)

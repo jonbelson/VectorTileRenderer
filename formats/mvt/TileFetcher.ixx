@@ -102,6 +102,13 @@ namespace mvt::tilefetcher
 		}
 	};
 
+	export enum struct Status
+	{
+		Unknown,
+		UnknownSourceUri,		// I don't recognise it.
+		UnsupportedSourceUri	// I recognise it but I don't support it.
+	};
+
 	// Create TileFetcher based on URI.
-	export std::expected<std::unique_ptr<ITileFetcher>, bool> CreateTileFetcher(std::string_view uri);
+	export std::expected<std::unique_ptr<ITileFetcher>, Status> CreateTileFetcher(std::string_view uri);
 }

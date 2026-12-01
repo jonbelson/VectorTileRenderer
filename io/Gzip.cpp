@@ -15,12 +15,12 @@ namespace io::gzip
 {
 	using std::uint8_t;
 
-	std::vector<std::byte> Decompress(std::span<std::byte> input)
+	std::vector<std::byte> Decompress(std::span<const std::byte> input)
 	{
 		std::vector<std::byte> output;
 
 		z_stream stream{};
-		stream.next_in = reinterpret_cast<uint8_t*>(input.data());
+		stream.next_in = const_cast<unsigned char*>(reinterpret_cast<const std::uint8_t*>(input.data()));
 		stream.avail_in = static_cast<uInt>(input.size());
 
 		if (inflateInit2(&stream, 16 + MAX_WBITS) == Z_OK)
@@ -70,7 +70,7 @@ namespace io::gzip
 	}
 
 	// Return true if data begins with the gzip marker 0x1f 0x8b.
-	bool IsGzipped(const std::span<std::byte> input)
+	bool IsGzipped(const std::span<const std::byte> input)
 	{
 		if (input.size() >= 2)
 		{

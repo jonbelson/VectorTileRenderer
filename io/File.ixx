@@ -11,6 +11,8 @@ export module io.file;
 
 import std;
 
+import io.reader;
+
 namespace io::file
 {
 	export using Data = std::vector<std::byte>;
@@ -90,7 +92,8 @@ namespace io::file
 	//}
 
 
-	export class FileReader
+
+	export class FileReader : public io::reader::Reader
 	{
 		std::ifstream mFile;
 
@@ -118,7 +121,7 @@ namespace io::file
 
 	public:
 
-		Data Read(std::size_t start, std::size_t size)
+		virtual Data Read(std::size_t start, std::size_t size) override
 		{
 			assert(mFile.is_open());
 
@@ -162,6 +165,7 @@ namespace io::file
 	};
 
 
+	// Parse values from structured data.
 	export class DataParser
 	{
 		std::span<const std::byte> mSpan;

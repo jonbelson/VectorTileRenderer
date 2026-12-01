@@ -9,7 +9,7 @@ import std;
 
 namespace io::gzip
 {
-	export std::vector<std::byte> Decompress(std::span<std::byte> input);
+	export std::vector<std::byte> Decompress(std::span<const std::byte> input);
 
-	export bool IsGzipped(const std::span<std::byte> input);
+	export bool IsGzipped(const std::span<const std::byte> input);
 };

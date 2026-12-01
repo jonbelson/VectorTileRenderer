@@ -13,6 +13,7 @@ import formats.mvt.tile;
 import geo.latlong;
 import io.file;
 import io.gzip;
+import io.reader;
 
 namespace mvt::tilefetcher
 {
@@ -238,11 +239,15 @@ namespace mvt::tilefetcher
 
 	export struct PmTiles
 	{
+		io::reader::Reader* mReader{};
+
 		PmTilesHeader mHeader;
 		PmTilesMetadata mMetadata;
 		PmTilesDirectory mDirectory;
 
-		bool ParseHeader(io::file::FileReader& fileReader)
+		PmTiles(io::reader::Reader* reader) : mReader(reader) {}
+
+		bool ParseHeader(io::reader::Reader& fileReader)
 		{
 			auto data = fileReader.Read(0, 127);
 			if (data.size() != 127) return false;
@@ -299,7 +304,7 @@ namespace mvt::tilefetcher
 			return ok;
 		}
 
-		bool ParseMetadata(io::file::FileReader& fileReader)
+		bool ParseMetadata(io::reader::Reader& fileReader)
 		{
 			if (mHeader.MetadataOffset == 0 || mHeader.MetadataLength == 0) return true;
 
@@ -376,7 +381,7 @@ namespace mvt::tilefetcher
 			return true;
 		}
 
-		bool ParseDirectory(io::file::FileReader& fileReader)
+		bool ParseDirectory(io::reader::Reader& fileReader)
 		{
 			if (mHeader.RootOffset == 0 || mHeader.RootLength == 0) return true;
 
@@ -391,7 +396,8 @@ namespace mvt::tilefetcher
 			return ParseDirectory(data, mDirectory);
 		}
 
-		bool Parse(io::file::FileReader& fileReader)
+//		bool Parse(io::file::FileReader& fileReader)
+		bool Parse(io::reader::Reader& fileReader)
 		{
 			if (!ParseHeader(fileReader))
 			{
@@ -415,7 +421,7 @@ namespace mvt::tilefetcher
 			return true;
 		}
 
-		std::vector<std::byte> FetchTile(io::file::FileReader& fileReader, uint64_t TileID)
+		std::vector<std::byte> FetchTile(io::reader::Reader& fileReader, uint64_t TileID)
 		{
 			auto it = std::ranges::upper_bound(mDirectory.TileIDs, TileID);
 

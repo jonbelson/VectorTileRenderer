@@ -11,6 +11,8 @@ import formats.mvt.tile;
 import formats.mvt.tilefetcher;
 import io.file;
 
+import io.reader;
+
 export import :internal;
 
 namespace mvt::tilefetcher
@@ -24,10 +26,10 @@ namespace mvt::tilefetcher
 	{
 		std::string mFilePath;
 
-		std::unique_ptr<io::file::FileReader> mFileReader;
+		std::unique_ptr<io::reader::Reader> mFileReader;
 		std::unique_ptr<PmTiles> mPmTiles;
 
-		PmTilesFetcher();
+		PmTilesFetcher(std::unique_ptr<io::reader::Reader> reader);
 
 		bool Parse(std::string_view filePath);
 
@@ -36,7 +38,8 @@ namespace mvt::tilefetcher
 
 		enum Error
 		{
-			FileNotFound, CouldNotOpenFile, IncorrectFormat
+			//FileNotFound, CouldNotOpenFile, IncorrectFormat
+			Unknown, FileNotFound, CouldNotOpenFile, FileReadError, HttpError, InvalidUri, UnknownScheme
 		};
 
 		virtual std::size_t GetHash(void) const override;
@@ -45,7 +48,8 @@ namespace mvt::tilefetcher
 		virtual std::vector<std::byte> FetchTile(int zoom, int x, int y) override;
 		virtual std::vector<TileData> FetchTiles(const std::vector<mvt::tile::TileSpec>& tileSpecs) override;
 
-		static std::expected<PmTilesFetcherPtr, Error> Create(std::string_view filePath);
+		static std::expected<PmTilesFetcherPtr, Error> CreateFile(std::string_view filePath);
+		static std::expected<PmTilesFetcherPtr, Error> CreateHttp(std::string_view url);
 	};
 
 };

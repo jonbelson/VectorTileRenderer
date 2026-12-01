@@ -20,6 +20,8 @@ namespace io::resource
 
 	export std::expected<Data, Status>  LoadFromHttp(std::string_view url);
 
+	export std::expected<Data, Status> LoadFromHttp(std::string_view url, std::uint64_t offset, std::size_t length);
+
 	export std::expected<std::vector<Data>, Status> LoadFromHttp(const std::vector<std::string>& urls);
 
 	// Attempt to call the appropriate Load*() function based on prefix.

@@ -413,6 +413,12 @@
     <ClCompile Include="formats\mvt\Interpolate.ixx">
       <Filter>Source Files\Formats\Mvt</Filter>
     </ClCompile>
+    <ClCompile Include="io\Http.ixx">
+      <Filter>Source Files\IO</Filter>
+    </ClCompile>
+    <ClCompile Include="io\Reader.ixx">
+      <Filter>Source Files\IO</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="VectorTileRenderer.rc">

@@ -151,6 +151,24 @@ namespace mvt::style
 		return tileUrls;
 	}
 
+	// Figure out if url points to a TileJSON source or refers to e.g. a PMTiles or MBTiles file.
+	static bool IsTileJsonSource(std::string_view url)
+	{
+		std::string_view sv = url;
+	
+		if (sv.starts_with("http://") || sv.starts_with("https://"))
+		{
+			sv = sv.substr(0, sv.find('?'));
+
+			if (sv.back() == '/' || sv.ends_with(".json"))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	bool Style::ParseFromJson(const nlohmann::json& data)
 	{
 		if (data.is_discarded()) return false;
@@ -178,14 +196,22 @@ namespace mvt::style
 
 					if (tileUrls.empty())
 					{
-						// If no '"tiles": []' is present, we need to fetch from 'url' and parse from the result.
-						auto result = io::resource::LoadFromUri(source.mUrl);
-						if (result)
+						// Figure out if "url" contains a link to a TileJSON source or is a link to a PMTiles or MBTiles file.
+						if (IsTileJsonSource(source.mUrl))
 						{
-							const auto& data = result.value();
-							json parsedJson = json::parse(data.begin(), data.end(), nullptr, false);
+							// If no '"tiles": []' is present, we need to fetch from 'url' and parse from the result.
+							auto result = io::resource::LoadFromUri(source.mUrl);
+							if (result)
+							{
+								const auto& data = result.value();
+								json parsedJson = json::parse(data.begin(), data.end(), nullptr, false);
 
-							tileUrls = ParseTileUrlsFromSource(parsedJson);
+								tileUrls = ParseTileUrlsFromSource(parsedJson);
+							}
+						}
+						else
+						{
+						//	tileUrls.push_back(source.mUrl);
 						}
 					}
 

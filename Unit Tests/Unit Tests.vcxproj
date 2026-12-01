@@ -206,6 +206,8 @@
     <ClCompile Include="..\io\File.ixx" />
     <ClCompile Include="..\io\Gzip.cpp" />
     <ClCompile Include="..\io\Gzip.ixx" />
+    <ClCompile Include="..\io\Http.ixx" />
+    <ClCompile Include="..\io\Reader.ixx" />
     <ClCompile Include="..\io\Resource.cpp" />
     <ClCompile Include="..\io\Resource.ixx" />
     <ClCompile Include="..\rendering\direct2d\D2DRenderTarget-Impl.ixx" />
