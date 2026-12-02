@@ -17,11 +17,12 @@ relating to 2D tiles.
 
 I've tested it with MVT mapping from ESRI (Basemap service), Ordnance Survey
 (Open Zoomstack) and OpenFreeMap (https://openfreemap.org/) among others. It also supports
-MBTiles and PMTiles formats, though currently from local files only.
+MBTiles and PMTiles formats.
 
 ## Features
 
-- Support for loading vector tiles from from web servers or local MBTILE/PMTILES files.
+- Support for loading PBF vector tiles from web servers, local or remote PMTiles files, and
+local MBTILE files.
 - Support for MapBox glyphs and sprites.
 - Flexible rendering output via abstract RenderTarget interface. Current
 implementations are a raster renderer (using Direct2D), a QPainter renderer and
@@ -102,11 +103,19 @@ I use AI clients for research and reference, but the project contains very
 little AI-generated code (mostly Direct2D boilerplate for setup and saving
 the image).
 
-To set up a temporary web server for serving data files:
+To set up a temporary HTTP server for serving data files:
 
 ```shell
 python -m http.server 8000
 ```
+
+For remote PMTiles files, you need an HTTP server that supports range requests. For example:
+
+```shell
+pip install rangehttpserver
+python -m RangeHttpServer
+```
+
 
 # Windows
 

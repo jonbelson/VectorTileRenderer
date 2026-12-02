@@ -11,6 +11,7 @@ export module io.http;
 
 import std;
 
+import core.logger;
 import io.file;
 import io.reader;
 import io.resource;
@@ -28,7 +29,11 @@ namespace io::http
 
 		CURL* mCurlHandle{};
 
-		Data mChunk;
+		struct Request
+		{
+			std::size_t mNumBytes{};
+			Data mChunk;
+		};
 
 		HttpReader()
 		{
@@ -36,17 +41,23 @@ namespace io::http
 
 		static size_t CurlCallback(void* contents, size_t size, size_t nmemb, void* userData)
 		{
-			Data* data = reinterpret_cast<Data*>(userData);
+			Request* request = reinterpret_cast<Request*>(userData);
 
 			size_t blockSize = size*nmemb;
 
+			if (request->mNumBytes > 0 && blockSize + request->mChunk.size() > request->mNumBytes)
+			{
+				core::logger::Debug("HTTP server appears not to support ranges\n");
+				return 0; // Stop the transfer if requested range appears to be exceeded - server may not support ranges.
+			}
+
 			//if (blockSize > memoryStruct->data.size())
 			{
-				size_t currSize = data->size();
-				data->resize(currSize + blockSize /*+ 1*/);
-				std::memcpy(data->data() + currSize, contents, blockSize);
+				size_t currSize = request->mChunk.size();
+				request->mChunk.resize(currSize + blockSize /*+ 1*/);
+				std::memcpy(request->mChunk.data() + currSize, contents, blockSize);
 
-				//data->back() = (std::byte)0;
+				//request->mChunk.back() = (std::byte)0;
 			}
 
 			return blockSize;
@@ -70,11 +81,8 @@ namespace io::http
 
 			curl_easy_setopt(mCurlHandle, CURLOPT_URL, std::string(url).c_str());
 			curl_easy_setopt(mCurlHandle, CURLOPT_WRITEFUNCTION, CurlCallback);
-			curl_easy_setopt(mCurlHandle, CURLOPT_WRITEDATA, (void*) &mChunk);
 			curl_easy_setopt(mCurlHandle, CURLOPT_USERAGENT, "libcurl-agent/1.0");
 			//curl_easy_setopt(mCurlHandle, CURLOPT_RANGE, rangeHeader.c_str());
-
-
 
 			return true;
 		}
@@ -95,7 +103,8 @@ namespace io::http
 
 			curl_easy_setopt(mCurlHandle, CURLOPT_RANGE, rangeHeader.c_str());
 
-			mChunk.clear();
+			Request request{ .mNumBytes = length };
+			curl_easy_setopt(mCurlHandle, CURLOPT_WRITEDATA, (void*) &request);
 
 			CURLcode result = curl_easy_perform(mCurlHandle);
 
@@ -112,7 +121,7 @@ namespace io::http
 			long status{};
 			curl_easy_getinfo(mCurlHandle, CURLINFO_RESPONSE_CODE, &status);
 
-			return mChunk;
+			return request.mChunk;
 		}
 
 		static std::expected<HttpReaderPtr, io::resource::Status> Create(std::string_view url)

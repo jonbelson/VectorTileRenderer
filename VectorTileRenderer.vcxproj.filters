@@ -429,6 +429,7 @@
     <None Include="res\VectorTileRenderer.rc2">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="README.md" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\VectorTileRenderer.ico">

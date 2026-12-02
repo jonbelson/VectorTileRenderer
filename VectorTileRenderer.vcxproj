@@ -356,6 +356,7 @@
     <ResourceCompile Include="VectorTileRenderer.rc" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="README.md" />
     <None Include="res\VectorTileRenderer.rc2" />
   </ItemGroup>
   <ItemGroup>

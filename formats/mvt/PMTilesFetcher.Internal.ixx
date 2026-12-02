@@ -321,7 +321,8 @@ namespace mvt::tilefetcher
 			const auto parsedJson = json::parse(data.begin(), data.end(), nullptr, false);
 			if (parsedJson.is_discarded()) return false;
 
-			
+			const std::string dump = parsedJson.dump(2);
+			core::logger::Info("PMTiles Metadata: {}\n", dump);
 
 			// https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md#5-json-metadata
 			// https://github.com/mapbox/tilejson-spec/blob/22f5f91e643e8980ef2656674bef84c2869fbe76/3.0.0/README.md#33-vector_layers
