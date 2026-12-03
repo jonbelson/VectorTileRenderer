@@ -307,6 +307,10 @@ namespace mvt::style
 
 		}
 
+		std::uint32_t totalHeight = currY + tallestGlyph;
+
+		glyphAtlas.alphaMask->Resize(width, totalHeight);
+
 		return std::move(glyphAtlas);
 	}
 

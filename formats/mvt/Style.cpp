@@ -160,7 +160,7 @@ namespace mvt::style
 		{
 			sv = sv.substr(0, sv.find('?'));
 
-			if (sv.back() == '/' || sv.ends_with(".json"))
+			//if (sv.back() == '/' || sv.ends_with(".json"))
 			{
 				return true;
 			}

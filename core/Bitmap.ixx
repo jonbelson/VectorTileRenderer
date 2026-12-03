@@ -159,6 +159,25 @@ namespace core::bitmap
 		int GetHeight(void) const { return mHeight; }
 		core::geometry::Rect GetRect(void) const { return geometry::Rect(0.0f, 0.0f, static_cast<float>(mWidth), static_cast<float>(mHeight)); }
 
+		void Resize(int width, int height)
+		{
+			if (width != mWidth || height != mHeight)
+			{
+				AlphaData newData(width*height);
+
+				for (int y = 0; y<height; y++)
+				{
+					std::memcpy(&newData[y*width], &mData[y*mWidth], std::min(mWidth, width));
+
+				}
+
+				mWidth = width;
+				mHeight = height;
+
+				mData = newData;
+			}
+		}
+
 		//const std::vector<const std::uint8_t>& GetBitmapData(void) const { return mData; }
 		//std::vector<std::uint8_t>& GetBitmapData(void) { return mData; }
 
