@@ -97,6 +97,8 @@ namespace rendering::qt
 		std::map<BitmapHandle, std::unique_ptr<QPixmap>> mPixmaps;
 		std::map<AlphaMaskHandle, std::unique_ptr<QImage> > mAlphaMasks;
 
+		std::map<std::pair<AlphaMaskHandle, QRgb>, std::unique_ptr<QImage>> mColourizedMasks;
+
 		std::stack<QTransform> mTransforms;
 
 		void PushTransform(const QTransform& transform)
@@ -559,20 +561,28 @@ namespace rendering::qt
 			const int blue = colour.blue();
 			const int alpha = colour.alpha();
 
-			for (int y=0; y<mask.height(); y++)
+			const int width = mask.width();
+			const int height = mask.height();
+
+			const qsizetype maskStride = mask.bytesPerLine();
+			const qsizetype resultStride = result.bytesPerLine();
+
+			const uchar* maskData = mask.constBits();
+			uchar* destData = result.bits();
+
+			auto div255 = [](std::uint32_t val) { val += 128; return (val + (val >> 8)) >> 8; };
+
+			for (int y=0; y<height; y++)
 			{
-				const uchar* src = mask.constScanLine(y);
-				auto* dest = reinterpret_cast<QRgb*>(result.scanLine(y));
+				const uchar* src = maskData + y*maskStride;
+				std::uint32_t* dest = reinterpret_cast<std::uint32_t*>(destData + y*resultStride);
 
-				for (int x=0; x<mask.width(); x++)
+				for (int x=0; x<width; x++)
 				{
-					const int a = (src[x]*alpha + 127)/255;
+					//const int a = (src[x]*alpha + 127)/255;
+					const int a = div255(src[x]*alpha);
 
-					dest[x] = qRgba(
-						(red*a + 127)/255,
-						(green*a + 127)/255,
-						(blue*a + 127)/255,
-						a);
+					dest[x] = (a<<24)|div255(red*a)<<16|div255(green*a)<<8|div255(blue*a);
 				}
 			}
 
@@ -591,23 +601,20 @@ namespace rendering::qt
 
 			if (mPainter)
 			{
-				QImage alphaSrc = alphaMask->copy(ToRect(src));
+				QColor qcolour = ToQColor(colour);
 
-#if 0
-				QImage image(alphaSrc.size(), QImage::Format_ARGB32_Premultiplied);
+				auto key = std::make_pair(mAlphaMaskHandle, qcolour.rgba());
+				auto& entry = mColourizedMasks[key];
 
-				image.fill(ToQColor(colour));
-
-				image.setAlphaChannel(alphaSrc);
-#else
-
-				QImage image = ColourizeMask(alphaSrc, ToQColor(colour));
-#endif
+				if (entry == nullptr)
+				{
+					entry = std::make_unique<QImage>(ColourizeMask(*alphaMask, qcolour));
+				}
 
 				auto hints = mPainter->renderHints();
 				mPainter->setRenderHint(QPainter::SmoothPixmapTransform);
 
-				mPainter->drawImage(ToRectF(dest), image);
+				mPainter->drawImage(ToRectF(dest), *entry, ToRectF(src));
 				mPainter->setRenderHints(hints);
 			}
 		}
