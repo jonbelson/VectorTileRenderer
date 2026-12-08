@@ -48,10 +48,12 @@ namespace mvt::renderer
 			symbol::SymbolAttribs attribs;
 		};
 
-		using BitmapCache = cache::Cache<std::size_t, bitmap::Bitmap>;
+//		using BitmapCache = cache::Cache<std::size_t, bitmap::Bitmap>;
+		using BitmapCache = cache::CacheT<std::size_t, bitmap::Bitmap, std::shared_ptr<bitmap::Bitmap> >;
 		BitmapCache mBitmapCache;
 
-		using TileFetcherCache = cache::Cache</*std::size_t*/ std::string, tilefetcher::ITileFetcher>;
+//		using TileFetcherCache = cache::Cache<std::string, tilefetcher::ITileFetcher>;
+		using TileFetcherCache = cache::CacheT<std::string, tilefetcher::ITileFetcher, std::shared_ptr<tilefetcher::ITileFetcher> >;
 		TileFetcherCache mTileFetcherCache;
 
 		tilecache::TileCache mTileCache;

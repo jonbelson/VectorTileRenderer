@@ -19,6 +19,8 @@ module;
 
 module rendering.direct2d;
 
+import formats.mvt.cache;
+
 using namespace D2D1;
 using namespace Microsoft::WRL;
 
@@ -152,8 +154,15 @@ namespace rendering::direct2d
 		core::rendertarget::AlphaMaskHandle mNextAlphaMaskHandle = InvalidAlphaMaskHandle;
 		core::rendertarget::AlphaMaskHandle mAlphaMaskHandle = InvalidAlphaMaskHandle;
 
-		std::map<BitmapHandle, ComPtr<ID2D1Bitmap> > mBitmaps;
-		std::map<AlphaMaskHandle, ComPtr<ID2D1Bitmap> > mAlphaMasks;
+		static const std::size_t MaxCacheSize{ 400 };
+		using BitmapCache = mvt::cache::CacheT<BitmapHandle, ID2D1Bitmap, ComPtr<ID2D1Bitmap>, MaxCacheSize>;
+		using AlphaMaskCache = mvt::cache::CacheT<AlphaMaskHandle, ID2D1Bitmap, ComPtr<ID2D1Bitmap>, MaxCacheSize>;
+
+//		std::map<BitmapHandle, ComPtr<ID2D1Bitmap> > mBitmaps;
+		BitmapCache mBitmaps;
+
+		//std::map<AlphaMaskHandle, ComPtr<ID2D1Bitmap> > mAlphaMasks;
+		AlphaMaskCache mAlphaMasks;
 
 		ComPtr<ID2D1Bitmap1> mGlyphBitmap;
 
@@ -592,7 +601,8 @@ namespace rendering::direct2d
 			if (d2dBitmap)
 			{
 				BitmapHandle handle = ++mNextBitmapHandle;
-				mBitmaps[handle] = d2dBitmap;
+				//mBitmaps[handle] = d2dBitmap;
+				mBitmaps.AddItem(handle, d2dBitmap);
 				SetActiveBitmap(handle);
 				return handle;
 			}
@@ -602,6 +612,7 @@ namespace rendering::direct2d
 
 		bool UnregisterBitmap(BitmapHandle handle)
 		{
+			/*
 			auto it = mBitmaps.find(handle);
 			if (it != mBitmaps.end())
 			{
@@ -609,6 +620,9 @@ namespace rendering::direct2d
 				return true;
 			}
 			return false;
+			*/
+
+			return mBitmaps.RemoveItem(handle);
 		}
 
 		void SetActiveAlphaMask(AlphaMaskHandle handle)
@@ -622,7 +636,8 @@ namespace rendering::direct2d
 			if (d2dAlphaMask)
 			{
 				AlphaMaskHandle handle = ++mNextAlphaMaskHandle;
-				mAlphaMasks[handle] = d2dAlphaMask;
+				//mAlphaMasks[handle] = d2dAlphaMask;
+				mAlphaMasks.AddItem(handle, d2dAlphaMask);
 				SetActiveAlphaMask(handle);
 				return handle;
 			}
@@ -632,6 +647,7 @@ namespace rendering::direct2d
 
 		bool UnregisterAlphaMask(AlphaMaskHandle handle)
 		{
+			/*
 			auto it = mAlphaMasks.find(handle);
 			if (it != mAlphaMasks.end())
 			{
@@ -639,6 +655,9 @@ namespace rendering::direct2d
 				return true;
 			}
 			return false;
+			*/
+
+			return mAlphaMasks.RemoveItem(handle);
 		}
 
 		void SetActiveBitmap(BitmapHandle handle)
@@ -710,10 +729,13 @@ namespace rendering::direct2d
 		{
 			if (mBitmapHandle == InvalidHandle) return;
 
-			auto it = mBitmaps.find(mBitmapHandle);
-			if (it == mBitmaps.end()) return;
+			//auto it = mBitmaps.find(mBitmapHandle);
+			//if (it == mBitmaps.end()) return;
 
-			auto bitmap = it->second;
+			//auto bitmap = it->second;
+			//if (!bitmap) return;
+
+			auto bitmap = mBitmaps.GetItem(mBitmapHandle);
 			if (!bitmap) return;
 
 			ComPtr<ID2D1Bitmap> fillBitmap;
@@ -754,10 +776,13 @@ namespace rendering::direct2d
 		{
 			if (mBitmapHandle == InvalidHandle) return;
 
-			auto it = mBitmaps.find(mBitmapHandle);
-			if (it == mBitmaps.end()) return;
+			//auto it = mBitmaps.find(mBitmapHandle);
+			//if (it == mBitmaps.end()) return;
 
-			auto bitmap = it->second;
+			//auto bitmap = it->second;
+			//if (!bitmap) return;
+
+			auto bitmap = mBitmaps.GetItem(mBitmapHandle);
 			if (!bitmap) return;
 
 			ComPtr<ID2D1Bitmap> lineBitmap;
@@ -937,11 +962,13 @@ namespace rendering::direct2d
 		{
 			if (mBitmapHandle == InvalidHandle) return;
 
-			auto it = mBitmaps.find(mBitmapHandle);
-			if (it == mBitmaps.end()) return;
+			//auto it = mBitmaps.find(mBitmapHandle);
+			//if (it == mBitmaps.end()) return;
 
-			auto bitmap = it->second;
-			if (!bitmap) return;
+			//auto bitmap = it->second;
+			//if (!bitmap) return;
+
+			auto bitmap = mBitmaps.GetItem(mBitmapHandle);
 
 			if (mRenderTarget && bitmap)
 			{
@@ -953,11 +980,13 @@ namespace rendering::direct2d
 		{
 			if (mBitmapHandle == InvalidHandle) return;
 
-			auto it = mBitmaps.find(mBitmapHandle);
-			if (it == mBitmaps.end()) return;
+			//auto it = mBitmaps.find(mBitmapHandle);
+			//if (it == mBitmaps.end()) return;
 
-			auto bitmap = it->second;
-			if (!bitmap) return;
+			//auto bitmap = it->second;
+			//if (!bitmap) return;
+
+			auto bitmap = mBitmaps.GetItem(mBitmapHandle);
 
 			if (mRenderTarget && bitmap)
 			{
@@ -977,10 +1006,13 @@ namespace rendering::direct2d
 		{
 			if (mBitmapHandle == InvalidHandle) return;
 
-			auto it = mBitmaps.find(mBitmapHandle);
-			if (it == mBitmaps.end()) return;
+			//auto it = mBitmaps.find(mBitmapHandle);
+			//if (it == mBitmaps.end()) return;
 
-			auto bitmap = it->second;
+			//auto bitmap = it->second;
+			//if (!bitmap) return;
+
+			auto bitmap = mBitmaps.GetItem(mBitmapHandle);
 			if (!bitmap) return;
 
 			if (mRenderTarget)
@@ -1034,10 +1066,7 @@ namespace rendering::direct2d
 		{
 			if (mAlphaMaskHandle == InvalidHandle) return;
 
-			auto it = mAlphaMasks.find(mAlphaMaskHandle);
-			if (it == mAlphaMasks.end()) return;
-
-			auto alphaMask = it->second;
+			auto alphaMask = mAlphaMasks.GetItem(mAlphaMaskHandle);
 			if (!alphaMask) return;
 
 			if (mRenderTarget)
