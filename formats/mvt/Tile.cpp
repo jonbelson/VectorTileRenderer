@@ -19,6 +19,8 @@ module formats.mvt.tile;
 import std;
 
 import core.geometry;
+import core.logger;
+import core.stopwatch;
 import formats.mvt.feature;
 import formats.mvt.tilefetcher;
 import io.gzip;
@@ -309,11 +311,11 @@ namespace mvt::tile
 
 	std::unique_ptr<tile::Tile> DecodeTile(const tile::TileSpec& tileSpec, std::vector<std::byte>& data)
 	{
-		//std::unique_ptr<TestTileFetcher> fetcher = std::make_unique<TestTileFetcher>(R"(C:\Users\jon\Projects\VectorTileRenderer\4-5-7.pbf)");
-
-		//auto data = fetcher->FetchTile(0, 0, 0);
 		if (!data.empty())
 		{
+			core::stopwatch::Stopwatch sw;
+			sw.Start();
+
 			std::unique_ptr<Tile> mvtTile = std::make_unique<Tile>(tileSpec.zoom, tileSpec.x, tileSpec.y);
 
 			vector_tile::Tile pbfTile;
@@ -459,6 +461,10 @@ namespace mvt::tile
 				int i{};
 
 			}
+
+			auto elapsed = sw.ElapsedMilliseconds();
+			
+			core::logger::Info(std::format("Decoded tile {}-{}-{} in {:.3f} ms\n", tileSpec.zoom, tileSpec.y, tileSpec.x, elapsed.count()));
 
 			if (success) return mvtTile;
 		}

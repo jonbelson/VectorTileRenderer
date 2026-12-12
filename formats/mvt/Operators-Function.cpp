@@ -87,7 +87,11 @@ Value OperatorFunction::Evaluate(const mvt::feature::Feature& feature, float zoo
 	Value functionInput = (float)zoom;
 	if (!mProperty.empty())
 	{
-		functionInput = mProperty;
+		if (feature.mValues.contains(mProperty))
+		{
+			ValueField valueField = feature.mValues.at(mProperty);
+			functionInput = ValueFieldToValue(valueField);
+		}
 	}
 
 	switch (mType)
@@ -95,15 +99,17 @@ Value OperatorFunction::Evaluate(const mvt::feature::Feature& feature, float zoo
 		// A function that returns its input as the output.
 		case Type::Identity:
 			{
-				if (!mProperty.empty() && feature.mValues.contains(mProperty))
-				{
-					ValueField valueField = feature.mValues.at(mProperty);
-					result = ValueFieldToValue(valueField);
-				}
-				else
-				{
-					result = functionInput;
-				}
+				result = functionInput;
+
+				//if (!mProperty.empty() && feature.mValues.contains(mProperty))
+				//{
+				//	ValueField valueField = feature.mValues.at(mProperty);
+				//	result = ValueFieldToValue(valueField);
+				//}
+				//else
+				//{
+				//	result = functionInput;
+				//}
 			}
 			break;
 

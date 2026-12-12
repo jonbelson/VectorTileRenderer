@@ -320,6 +320,7 @@
     <ClCompile Include="core\JSON.ixx" />
     <ClCompile Include="core\Logger.ixx" />
     <ClCompile Include="core\RenderTarget.ixx" />
+    <ClCompile Include="core\Stopwatch.ixx" />
     <ClCompile Include="CRenderAreaDlg.cpp" />
     <ClCompile Include="CRenderGeoJSON.cpp" />
     <ClCompile Include="external\sqlite3.c" />

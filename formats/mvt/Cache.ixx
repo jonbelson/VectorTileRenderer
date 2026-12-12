@@ -12,7 +12,7 @@ namespace mvt::cache
 			requires std::copyable<Storage>
 		class CacheT
 	{
-		constexpr static std::size_t MaxCacheSize = MaxSize;//30;
+		constexpr static std::size_t MaxCacheSize = MaxSize;
 
 		std::vector< Key > mCache;
 

@@ -297,6 +297,9 @@
     <ClCompile Include="..\io\Reader.ixx">
       <Filter>Project Modules\io</Filter>
     </ClCompile>
+    <ClCompile Include="..\core\Stopwatch.ixx">
+      <Filter>Project Modules\core</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
