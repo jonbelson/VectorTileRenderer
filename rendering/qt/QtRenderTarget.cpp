@@ -428,12 +428,80 @@ namespace rendering::qt
 			{
 				for (const auto& line : lineString->lines)
 				{
-					//if (mLineMode == LineMode::Pattern)
-					//{
+					if (mLineMode == LineMode::Pattern)
+					{
+						if (mBitmapHandle == rendertarget::InvalidHandle) return;
+
+						auto it = mPixmaps.find(mBitmapHandle);
+						if (it == mPixmaps.end()) return;
+
+						auto pixmap = it->second.get();
+						if (!pixmap) return;
+
+						//QPixmap texture = pixmap->copy();
+
+						//mFillBrush.setTexture(mLinePattern);
+
+						auto size = mLinePattern.size();
+						float heightScale = mLineWidth/size.height();
+
+						for (std::size_t i=1; i<line.size(); i++)
+						{
+							const geometry::Point& p1 = line[i - 1];
+							const geometry::Point& p2 = line[i];
+
+							QLineF segment(ToPointF(p1), ToPointF(p2));
+
+							float angleDeg = std::atan2(p2.y - p1.y, p2.x - p1.x)*180.0f/std::numbers::pi_v<float>;
 
 
-					//}
-					//else if (mLineMode == LineMode::Colour)
+							QBrush brush(mLinePattern);
+//							brush.setTransform(QTransform().translate(p1.x, p1.y).rotate(angleDeg).translate(0.0f, -(size.height()*heightScale/2.0f)));
+							brush.setTransform(QTransform().translate(0.0f, -(size.height()/2.0f)));
+
+							mPainter->save();
+
+							mPainter->translate(p1.x, p1.y);
+							mPainter->rotate(angleDeg);
+							mPainter->scale(heightScale, heightScale);
+
+							mPainter->setPen(QPen(brush, size.height()));
+
+							mPainter->drawLine(QPointF(0.0f, 0.0f), QPointF(segment.length()/heightScale, 0.0f));
+
+							mPainter->restore();
+
+							#if 0
+							auto scale = QTransform::fromScale(heightScale, heightScale);
+							auto translation = QTransform::fromTranslate(0.0f, -(size.height()*heightScale/2.0f));
+							auto rotation = QTransform().rotate(angleDeg);
+
+							auto transform = mFillBrush.transform();
+						
+							QBrush brush(mLinePattern);
+
+							//mFillBrush.setTransform(scale*translation);
+							// mFillBrush.setTransform(QTransform().translate(p1.x, p1.y).rotate(angleDeg).translate(0.0f, -(size.height()*heightScale/2.0f)));
+							brush.setTransform(QTransform().translate(p1.x, p1.y).rotate(angleDeg).translate(0.0f, -(size.height()*heightScale/2.0f)));
+
+							//ApplyPenStyle(mLinePen);
+
+							// QPen pen(mFillBrush, mLineWidth);
+							QPen pen(brush, mLineWidth);
+
+							//mLinePen = QPen(QBrush(QColor("pink")), 5.0f);
+							mPainter->setPen(mLinePen);
+
+
+							//auto points = CreatePointArray(line);
+							//mPainter->drawPolyline(points.data(), static_cast<int>(points.size()));
+							mPainter->drawLine(ToPointF(p1), ToPointF(p2));
+							mFillBrush.setTransform(transform);
+#endif
+						}
+
+					}
+					else if (mLineMode == LineMode::Colour)
 					{
 						ApplyPenStyle(mLinePen);
 
